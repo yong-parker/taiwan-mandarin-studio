@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>타이완 만다린 스튜디오 — 대만 중국어 YouTube 스크립트 &amp; 단어 암기</title>
+  <meta name="description" content="초급·중급 학습자를 위한 대만 표준 중국어(繁體字 · 台灣國語) 학습 웹 앱. YouTube 링크로 챕터 책갈피를 만들고 병음·성조·주음부호가 표시된 스크립트와 단어장, 암기장으로 공부하세요." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Bar: Brand + YouTube Link Input + Studio/Notebook Navigation -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark zh-font" aria-hidden="true">台</div>
+        <div class="brand-text">
+          <h1>타이완 만다린 스튜디오</h1>
+          <span>台灣國語 · 초급·중급 쉐도잉 &amp; 암기장</span>
+        </div>
+      </div>
+
+      <form id="ytForm" class="yt-input-bar" autocomplete="off">
+        <span class="yt-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/>
+          </svg>
+        </span>
+        <input
+          id="ytUrlInput"
+          type="url"
+          placeholder="YouTube 링크를 붙여넣어 새 챕터를 만드세요 (예: https://youtu.be/...)"
+          aria-label="YouTube 영상 링크"
+        />
+        <select id="ytLevelSelect" class="level-select" aria-label="챕터 난이도">
+          <option value="초급">초급</option>
+          <option value="중급">중급</option>
+        </select>
+        <button id="addChapterBtn" type="submit" class="btn btn-primary btn-sm">+ 챕터 추가</button>
+      </form>
+
+      <nav class="top-nav" aria-label="메인 메뉴">
+        <button id="navStudioBtn" type="button" class="nav-btn active">학습 스튜디오</button>
+        <button id="navNotebookBtn" type="button" class="nav-btn">
+          암기장 <span id="globalMemoCount" class="badge-count">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Chapter Bookmark Shelf -->
+  <section class="chapter-shelf-wrap" aria-label="챕터 책갈피">
+    <div class="chapter-shelf-header">
+      <div class="chapter-shelf-label">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>챕터 책갈피 (<span id="chapterTotalCount">0</span>)</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button id="openPasteModalBtn" type="button" class="btn btn-secondary btn-sm">스크립트 붙여넣기 / SRT</button>
+      </div>
+    </div>
+    <div id="chapterShelf" class="chapter-shelf"></div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="main-container">
+    <!-- VIEW 1: Study Studio -->
+    <section id="studioView" class="studio-grid">
+      <!-- Left: Video Preview & Active Sentence Spotlight -->
+      <div class="media-column">
+        <div class="player-card">
+          <div id="videoStage" class="video-stage">
+            <!-- Populated dynamically: YouTube IFrame or synchronized visual preview -->
+          </div>
+
+          <div class="player-controls">
+            <div class="seek-row">
+              <div class="seek-track-wrap">
+                <input id="seekSlider" class="seek-slider" type="range" min="0" max="46" step="0.1" value="0" aria-label="재생 위치" />
+              </div>
+              <div id="timeDisplay" class="time-label mono-time">00:00 / 00:46</div>
+            </div>
+
+            <div class="transport-row">
+              <div class="transport-left">
+                <button id="prevSentBtn" type="button" class="ctrl-btn" title="이전 문장">◀ 이전</button>
+                <button id="playPauseBtn" type="button" class="ctrl-btn play-main">▶ 재생</button>
+                <button id="nextSentBtn" type="button" class="ctrl-btn" title="다음 문장">다음 ▶</button>
+                <button id="loopSentBtn" type="button" class="ctrl-btn" title="현재 문장 반복">↻ 반복</button>
+              </div>
+              <div class="transport-right">
+                <button id="ttsToggleBtn" type="button" class="ctrl-btn active" title="샘플 영상 재생 시 대만 중국어 음성(TTS) 읽기">🔊 음성</button>
+                <select id="speedSelect" class="level-select" aria-label="재생 속도">
+                  <option value="0.75">0.75x</option>
+                  <option value="0.85">0.85x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.25">1.25x</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Sentence Spotlight -->
+        <div class="spotlight-card">
+          <div class="spotlight-head">
+            <span id="spotlightTag" class="spotlight-tag">● 현재 문장 · 00:00</span>
+            <button id="spotlightSpeakBtn" type="button" class="btn btn-secondary btn-sm">문장 듣기</button>
+          </div>
+          <div id="spotlightZh" class="spotlight-zh zh-font"></div>
+          <p id="spotlightKo" class="spotlight-ko"></p>
+          <div id="spotlightTip" class="spotlight-tip" hidden></div>
+        </div>
+
+        <!-- Display Toggles -->
+        <div class="toggle-strip" aria-label="표시 설정">
+          <button id="togglePinyinBtn" type="button" class="toggle-chip on">병음·성조</button>
+          <button id="toggleToneColorBtn" type="button" class="toggle-chip on">성조 색</button>
+          <button id="toggleZhuyinBtn" type="button" class="toggle-chip">주음(ㄅㄆㄇ)</button>
+          <button id="toggleKoBtn" type="button" class="toggle-chip on">해석</button>
+          <div class="tone-legend" aria-label="성조 색상 범례">
+            <span class="tone-1">1성ˉ</span>
+            <span class="tone-2">2성ˊ</span>
+            <span class="tone-3">3성ˇ</span>
+            <span class="tone-4">4성ˋ</span>
+            <span class="tone-5">경성</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Script / Vocabulary Tabbed Panel -->
+      <div class="study-panel">
+        <div class="panel-tabs">
+          <div class="tab-group" role="tablist">
+            <button id="tabScriptBtn" type="button" class="panel-tab active" role="tab" aria-selected="true">
+              스크립트 <span id="scriptCount" class="tab-count">0</span>
+            </button>
+            <button id="tabVocabBtn" type="button" class="panel-tab" role="tab" aria-selected="false">
+              단어장 <span id="vocabCount" class="tab-count">0</span>
+            </button>
+          </div>
+          <button id="editScriptBtn" type="button" class="btn btn-ghost btn-sm" style="margin-bottom:6px;">스크립트 편집</button>
+        </div>
+
+        <!-- Script Tab Body -->
+        <div id="scriptTabPane">
+          <div id="scriptList" class="script-list"></div>
+        </div>
+
+        <!-- Vocabulary Tab Body -->
+        <div id="vocabTabPane" hidden>
+          <div class="vocab-toolbar">
+            <div class="search-row">
+              <input id="vocabSearchInput" type="search" class="search-input" placeholder="한자, 병음, 뜻 검색..." />
+              <button id="checkAllVocabBtn" type="button" class="btn btn-secondary btn-sm">표시 단어 전체 체크</button>
+            </div>
+            <div id="vocabFilterPills" class="filter-pills">
+              <button type="button" class="filter-pill active" data-filter="all">전체</button>
+              <button type="button" class="filter-pill" data-filter="초급">초급</button>
+              <button type="button" class="filter-pill" data-filter="중급">중급</button>
+              <button type="button" class="filter-pill" data-filter="tw">대만 표현</button>
+              <button type="button" class="filter-pill" data-filter="saved">암기장 체크됨</button>
+            </div>
+          </div>
+          <div id="vocabList" class="vocab-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Global Memorization Notebook (암기장) -->
+    <section id="notebookView" class="notebook-wrap" hidden>
+      <div class="notebook-hero">
+        <div>
+          <h2>나의 암기장</h2>
+          <p>모든 챕터에서 체크한 단어를 한데 모아 출처별로 복습하고 플래시카드로 외워보세요.</p>
+          <div class="progress-bar-wrap" aria-label="암기 달성률">
+            <div id="memoProgressFill" class="progress-bar-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-item">
+            <span id="statTotalMemo" class="stat-num">0</span>
+            <span class="stat-label">총 암기 단어</span>
+          </div>
+          <div class="stat-item">
+            <span id="statLearningMemo" class="stat-num" style="color:var(--accent)">0</span>
+            <span class="stat-label">학습중</span>
+          </div>
+          <div class="stat-item">
+            <span id="statMasteredMemo" class="stat-num">0</span>
+            <span class="stat-label">외움 완료</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="notebook-toolbar">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <select id="memoChapterFilter" class="level-select" aria-label="출처 챕터 필터">
+            <option value="all">전체 챕터</option>
+          </select>
+          <select id="memoLevelFilter" class="level-select" aria-label="레벨 필터">
+            <option value="all">전체 레벨</option>
+            <option value="초급">초급</option>
+            <option value="중급">중급</option>
+          </select>
+          <select id="memoStatusFilter" class="level-select" aria-label="암기 상태 필터">
+            <option value="all">전체 상태</option>
+            <option value="learning">학습중</option>
+            <option value="mastered">외움 완료</option>
+          </select>
+          <input id="memoSearchInput" type="search" class="search-input" style="max-width:200px;" placeholder="단어 검색..." />
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button id="exportCsvBtn" type="button" class="btn btn-secondary btn-sm">CSV 내보내기</button>
+          <div class="mode-switch">
+            <button id="memoListModeBtn" type="button" class="mode-btn active">모아보기</button>
+            <button id="memoFlashModeBtn" type="button" class="mode-btn">플래시카드</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="memoListContainer" class="memo-grid"></div>
+      <div id="memoFlashContainer" class="flashcard-stage" hidden></div>
+    </section>
+  </main>
+
+  <!-- Floating Word Detail Popover -->
+  <div id="wordPopover" class="word-popover" hidden role="dialog" aria-label="단어 상세 정보"></div>
+
+  <!-- Import / Edit Script Modal -->
+  <div id="importModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+      <div class="modal-head">
+        <h3 id="importModalTitle">챕터 스크립트 가져오기 / 편집</h3>
+        <button id="closeModalBtn" type="button" class="btn btn-ghost btn-sm" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="modalStatusNote" class="status-note" hidden></div>
+
+        <div class="form-grid">
+          <div>
+            <label for="modalTitleInput" class="field-label">챕터 제목</label>
+            <input id="modalTitleInput" type="text" class="text-input" placeholder="예: 타이베이 카페에서 주문하기" />
+          </div>
+          <div>
+            <label for="modalLevelSelect" class="field-label">난이도</label>
+            <select id="modalLevelSelect" class="text-input">
+              <option value="초급">초급</option>
+              <option value="중급">중급</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="modalUrlInput" class="field-label">YouTube 링크 (선택)</label>
+          <input id="modalUrlInput" type="url" class="text-input" placeholder="https://www.youtube.com/watch?v=..." />
+        </div>
+
+        <div>
+          <label for="modalScriptInput" class="field-label">스크립트 내용 (SRT · VTT · 타임코드 · 일반 문장 모두 가능)</label>
+          <textarea
+            id="modalScriptInput"
+            class="text-area"
+            placeholder="예시 1 (일반 문장):
+請問，捷運站在哪裡？|실례지만 지하철역이 어디에 있나요?
+一直往前走就到了。|쭉 앞으로 가면 도착해요.
+
+예시 2 (타임코드):
+00:00 歡迎光臨，要點什麼？
+00:05 我要一杯珍珠奶茶，微糖去冰。"
+          ></textarea>
+        </div>
+
+        <div id="modalPreviewInfo" style="font-size:12.5px; color:var(--text-muted);"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelModalBtn" type="button" class="btn btn-secondary">취소</button>
+        <button id="saveModalBtn" type="button" class="btn btn-primary">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="dict.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
